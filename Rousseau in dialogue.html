@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rousseau in Dialogue | Interactive Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        h1, h2, h3, .serif-font {
+            font-family: 'Lora', serif;
+        }
+
+        /* Tabs styling */
+        .tab-content { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Chart Containers */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+        }
+
+        /* Range Slider Customization */
+        .slider-container { margin-bottom: 1.5rem; }
+        .comparison-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 4px;
+            background: #cbd5e1;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .comparison-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ef4444; /* Red-500 */
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .comparison-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* SVG Network Graph Styling */
+        #network-svg {
+            width: 100%;
+            height: 100%;
+            min-height: 550px;
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            cursor: grab;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.03);
+        }
+        
+        .node-circle {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .node-circle:hover {
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+            stroke-width: 2px;
+            stroke: #cbd5e1;
+        }
+
+        .selected-node {
+            stroke: #b91c1c !important;
+            stroke-width: 2px !important;
+            filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.4));
+        }
+
+        .node-label {
+            font-family: 'Inter', sans-serif;
+            font-size: 2.5px;
+            font-weight: 700;
+            pointer-events: none;
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        .node-label-bg {
+            fill: rgba(255, 255, 255, 0.9);
+            rx: 2;
+            ry: 2;
+            pointer-events: none;
+        }
+
+        .link-path {
+            fill: none;
+            stroke-width: 0.5;
+            transition: all 0.3s ease;
+        }
+
+        .link-convergence { stroke: #10b981; } /* Emerald */
+        .link-opposition { stroke: #ef4444; stroke-dasharray: 2, 2; } /* Red dashed */
+        .link-tension { stroke: #f59e0b; } /* Amber */
+        .link-radicalisation { stroke: #8b5cf6; } /* Purple */
+
+        .link-active {
+            stroke-width: 1.5;
+            opacity: 1;
+        }
+
+        .link-inactive {
+            opacity: 0.15;
+        }
+
+        /* Logic Chain */
+        .logic-chain {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            background: #1e293b;
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+        .logic-arrow {
+            color: #ef4444;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white py-12 px-4 border-b-4 border-red-500">
+        <div class="container mx-auto max-w-6xl">
+            <div class="flex items-center gap-3 mb-4 text-red-400">
+                <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                <span class="text-sm font-semibold tracking-widest uppercase">Final Exam Revision</span>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 serif-font leading-tight">
+                Rousseau in Dialogue
+            </h1>
+            <p class="text-lg text-slate-300 max-w-3xl">
+                The Social Contract (Books I & II): The foundation of legitimate political authority, the General Will, and moral liberty.
+            </p>
+        </div>
+    </header>
+
+    <main class="container mx-auto max-w-6xl px-4 py-8">
+        
+        <!-- Objective Banner -->
+        <div class="bg-red-50 border-l-4 border-red-600 p-6 rounded-r-xl mb-8 shadow-sm">
+            <h2 class="text-xl font-bold text-red-900 mb-2">General Objective (The Social Contract, 1762)</h2>
+            <p class="text-red-800">
+                To solve the fundamental political problem: <em>"Find a form of association that defends and protects with all common forces the person and goods of each associate, and by means of which each one, while uniting with all, nevertheless obeys only himself and remains as free as before."</em> The solution is the <strong>General Will</strong> and the absolute, inalienable, and indivisible <strong>Sovereignty of the People</strong>.
+            </p>
+        </div>
+
+        <!-- CONCEPTUAL MAP -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+            <!-- SVG Network Area -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-2 relative">
+                <div class="absolute top-4 left-4 z-10 bg-white/95 p-3 rounded-lg border border-slate-200 text-xs shadow-sm backdrop-blur-sm">
+                    <div class="font-bold mb-2 text-slate-800">Connection Legend</div>
+                    <div class="flex items-center gap-2 mb-1"><div class="w-4 h-0.5 bg-emerald-500"></div> Extension / Convergence</div>
+                    <div class="flex items-center gap-2 mb-1"><div class="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div> Direct Opposition</div>
+                    <div class="flex items-center gap-2 mb-1"><div class="w-4 h-0.5 bg-amber-500"></div> Tension / Critique</div>
+                    <div class="flex items-center gap-2"><div class="w-4 h-0.5 bg-purple-500"></div> Radicalization / Application</div>
+                </div>
+                <svg id="network-svg" viewBox="0 0 100 100"></svg>
+            </div>
+            
+            <!-- Dynamic Explanatory Panel -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
+                <div class="bg-slate-50 border-b border-slate-200 p-4">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="info" class="w-5 h-5 text-red-600"></i>
+                        Conceptual Analysis
+                    </h3>
+                </div>
+                <div id="network-details-panel" class="p-6 overflow-y-auto flex-grow h-[500px]">
+                    <div class="animate-pulse flex flex-col items-center text-slate-400 text-center mt-20">
+                        <i data-lucide="mouse-pointer-click" class="w-12 h-12 mb-4 opacity-50"></i>
+                        <p class="font-medium">Click on a concept (in the center) or an author (around) to explore the dialectical links.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Philosophy Explorer (Sliders & Radar) -->
+        <section class="bg-slate-900 rounded-2xl shadow-xl p-8 text-white relative overflow-hidden mb-12">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-red-500/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+            
+            <div class="relative z-10 mb-8">
+                <h3 class="text-2xl font-bold text-white mb-2 flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="w-6 h-6 text-red-400"></i>
+                    Your Philosophical Profile
+                </h3>
+                <p class="text-slate-300">
+                    Adjust the sliders below to see how your worldview aligns with Rousseau's Social Contract or with his opponents (Locke, Hobbes, Montesquieu).
+                </p>
+            </div>
+            
+            <div class="grid lg:grid-cols-2 gap-12 relative z-10">
+                <!-- Parameter Controls -->
+                <div class="bg-slate-800/50 p-6 rounded-xl border border-slate-700">
+                    <h4 class="text-lg font-semibold text-red-400 mb-6">Conceptual Parameters</h4>
+                    
+                    <div class="space-y-6">
+                        <!-- Concept 1 -->
+                        <div class="slider-container">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Nature of True Liberty</label>
+                            <input type="range" min="0" max="100" value="50" class="comparison-slider" id="libertySlider">
+                            <div class="flex justify-between text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wider">
+                                <span>Moral/Civil (Rousseau)</span>
+                                <span>Absence of law (Hobbes)</span>
+                            </div>
+                        </div>
+
+                        <!-- Concept 2 -->
+                        <div class="slider-container">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Sovereignty</label>
+                            <input type="range" min="0" max="100" value="50" class="comparison-slider" id="sovereignSlider">
+                            <div class="flex justify-between text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wider">
+                                <span>Inalienable (Rousseau)</span>
+                                <span>Represented (Sieyès/Locke)</span>
+                            </div>
+                        </div>
+
+                        <!-- Concept 3 -->
+                        <div class="slider-container">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Structure of Power</label>
+                            <input type="range" min="0" max="100" value="50" class="comparison-slider" id="divisibilitySlider">
+                            <div class="flex justify-between text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wider">
+                                <span>Indivisible (Rousseau)</span>
+                                <span>Separated (Montesquieu)</span>
+                            </div>
+                        </div>
+
+                        <!-- Concept 4 -->
+                        <div class="slider-container">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Nature of the Will</label>
+                            <input type="range" min="0" max="100" value="50" class="comparison-slider" id="willSlider">
+                            <div class="flex justify-between text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wider">
+                                <span>General/Common Good</span>
+                                <span>Sum of Private Interests</span>
+                            </div>
+                        </div>
+
+                        <!-- Concept 5 -->
+                        <div class="slider-container">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Nature of Property</label>
+                            <input type="range" min="0" max="100" value="50" class="comparison-slider" id="propertySlider">
+                            <div class="flex justify-between text-xs font-semibold text-slate-400 mt-2 uppercase tracking-wider">
+                                <span>Civil Right (Rousseau)</span>
+                                <span>Pre-political Right (Locke)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="resetButton" class="mt-8 w-full py-3 bg-slate-700 text-slate-300 font-semibold rounded-lg hover:bg-slate-600 transition border border-slate-600">
+                        Reset to Center
+                    </button>
+                </div>
+
+                <!-- Philosophy Chart -->
+                <div class="flex flex-col">
+                    <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex-grow relative">
+                        <div class="chart-container">
+                            <canvas id="philosophyChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-5 bg-red-900/30 border border-red-700/50 rounded-xl">
+                        <div class="flex gap-3 items-start">
+                            <i data-lucide="activity" class="w-6 h-6 text-red-400 flex-shrink-0 mt-0.5"></i>
+                            <div>
+                                <h5 class="font-bold text-red-400 mb-1">Philosophical Diagnosis</h5>
+                                <p class="text-sm text-slate-300 leading-relaxed" id="philosophySummary">
+                                    Adjust the sliders to see how your position aligns with Rousseau's Social Contract.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Synthesis of Concepts -->
+        <h2 class="text-2xl font-bold text-slate-800 mb-6 serif-font border-b-2 border-red-500 pb-2 inline-block">The 6 Fundamental Theses (Social Contract)</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="concepts-grid">
+            <!-- Injected via JS -->
+        </div>
+
+    </main>
+
+    <!-- Database and Interactive Code -->
+    <script>
+        lucide.createIcons();
+
+        // Database extracted exclusively from The Social Contract Book 1 (6-9) & Book 2 (1-6)
+        const db = {
+            center: { id: 'rou', label: 'Rousseau', x: 50, y: 50, color: '#ef4444' }, // Red
+            
+            authors: [
+                { id: 'loc', label: 'Locke', x: 20, y: 20, color: '#475569' },
+                { id: 'hob', label: 'Hobbes', x: 80, y: 20, color: '#475569' },
+                { id: 'mon', label: 'Montesquieu', x: 90, y: 50, color: '#475569' },
+                { id: 'pai', label: 'Paine', x: 80, y: 80, color: '#475569' },
+                { id: 'sie', label: 'Sieyès', x: 20, y: 80, color: '#475569' }
+            ],
+
+            concepts: [
+                { 
+                    id: 'c1', label: 'The Social Pact', x: 35, y: 30, color: '#2563eb',
+                    desc: "Total alienation of the individual. 'The clauses of this contract... reduce themselves to one: the total alienation of each associate, together with all his rights, to the whole community.'"
+                },
+                { 
+                    id: 'c2', label: 'Inalienable Sovereignty', x: 65, y: 30, color: '#2563eb',
+                    desc: "Sovereignty cannot be represented. 'Sovereignty, being nothing less than the exercise of the general will, can never be alienated... power may well be transmitted, but not will.'"
+                },
+                { 
+                    id: 'c3', label: 'Indivisibility of Sovereignty', x: 25, y: 50, color: '#2563eb',
+                    desc: "The Sovereign is a single body. 'For the same reason that sovereignty is inalienable, it is indivisible; for the will is either general, or it is not.'"
+                },
+                { 
+                    id: 'c4', label: 'The General Will', x: 75, y: 50, color: '#2563eb',
+                    desc: "Common good vs. sum of private interests. 'There is often a great deal of difference between the will of all and the general will; the latter considers only the common interest...'"
+                },
+                { 
+                    id: 'c5', label: 'Moral Liberty', x: 35, y: 70, color: '#2563eb',
+                    desc: "True freedom is autonomy. 'For the mere impulse of appetite is slavery, while obedience to a law which we prescribe to ourselves is liberty.'"
+                },
+                { 
+                    id: 'c6', label: 'The Law', x: 65, y: 70, color: '#2563eb',
+                    desc: "The general will in action. 'When the whole people decrees for the whole people... It is this act that I call a law.'"
+                }
+            ],
+
+            links: [
+                // C1: Social Pact (Alienation)
+                { source: 'c1', target: 'hob', type: 'convergence', desc: "Convergence: Both agree the social contract requires total alienation of individual rights. Opposition: Hobbes alienates to a monarch; Rousseau alienates to the whole community." },
+                { source: 'c1', target: 'loc', type: 'opposition', desc: "Direct Opposition: Locke's contract limits alienation specifically to preserve pre-existing natural property. Rousseau requires total alienation so all rights become equal civil rights." },
+
+                // C2: Inalienable Sovereignty (Representation)
+                { source: 'c2', target: 'sie', type: 'opposition', desc: "Direct Opposition: Sieyès argues the Nation must act through representatives. Rousseau vehemently insists sovereignty (the will) cannot be represented; it must be direct." },
+                { source: 'c2', target: 'loc', type: 'opposition', desc: "Direct Opposition: Locke supports a representative legislature. Rousseau views representatives not as lawmakers, but merely as 'stewards' who cannot conclude anything definitively." },
+                { source: 'c2', target: 'pai', type: 'opposition', desc: "Direct Opposition: While Paine centers the People, he embraces representation as a practical necessity. Rousseau rejects it entirely." },
+
+                // C3: Indivisibility
+                { source: 'c3', target: 'mon', type: 'opposition', desc: "Direct Opposition: Montesquieu argues power must be separated to protect liberty. Rousseau argues that dividing sovereignty destroys it, mocking politicians who 'dismember the social body'." },
+
+                // C4: General Will
+                { source: 'c4', target: 'loc', type: 'tension', desc: "Tension: Locke's majority rule often reflects the 'will of all' (a sum of private property interests). Rousseau demands the General Will, which strips away private interests to find the common good." },
+                { source: 'c4', target: 'sie', type: 'convergence', desc: "Convergence: Sieyès adopts the concept of a single, indivisible 'National Will' that transcends the particular interests of individuals or privileged orders." },
+
+                // C5: Moral Liberty
+                { source: 'c5', target: 'hob', type: 'opposition', desc: "Direct Opposition: Hobbes defines liberty as the absence of law/impediment. Rousseau defines true moral liberty as active obedience to the law one has created for oneself." },
+
+                // C6: The Law
+                { source: 'c6', target: 'pai', type: 'convergence', desc: "Extension: Paine adopts Rousseau's exact principle that 'The Law is King', shifting absolute authority from the physical monarch to the legal expression of the people." },
+                { source: 'c6', target: 'mon', type: 'tension', desc: "Tension: Montesquieu defines law as human relationships. Rousseau strictly defines Law as an act where the whole people rules on a general matter for the whole people." }
+            ]
+        };
+
+        // Render Concepts Grid
+        const conceptsGrid = document.getElementById('concepts-grid');
+        db.concepts.forEach((c, index) => {
+            const relatedLinks = db.links.filter(l => l.source === c.id);
+            let authorsHtml = '';
+            
+            relatedLinks.forEach(l => {
+                const author = db.authors.find(a => a.id === l.target);
+                let badgeClass = '';
+                let icon = '';
+                let typeLabel = '';
+                
+                if(l.type === 'convergence') { badgeClass = 'bg-emerald-100 text-emerald-800'; icon = 'arrow-up-right'; typeLabel = 'Convergence'; }
+                if(l.type === 'opposition') { badgeClass = 'bg-red-100 text-red-800'; icon = 'swords'; typeLabel = 'Opposition'; }
+                if(l.type === 'tension') { badgeClass = 'bg-amber-100 text-amber-800'; icon = 'scale'; typeLabel = 'Tension'; }
+                if(l.type === 'radicalisation') { badgeClass = 'bg-purple-100 text-purple-800'; icon = 'zap'; typeLabel = 'Radicalization'; }
+
+                authorsHtml += `
+                    <div class="mt-3 pl-3 border-l-2 border-slate-200">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="font-bold text-sm text-slate-800">${author.label}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${badgeClass} flex items-center gap-1"><i data-lucide="${icon}" class="w-3 h-3"></i>${typeLabel}</span>
+                        </div>
+                        <p class="text-xs text-slate-600">${l.desc}</p>
+                    </div>
+                `;
+            });
+
+            conceptsGrid.innerHTML += `
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <h3 class="text-lg font-bold text-red-900 mb-2 border-b border-slate-100 pb-2">${index + 1}. ${c.label}</h3>
+                    <p class="text-sm text-slate-700 font-medium mb-3 italic">"${c.desc}"</p>
+                    <div class="space-y-1">
+                        ${authorsHtml}
+                    </div>
+                </div>
+            `;
+        });
+
+        // Interactive SVG Network Generation
+        const svg = document.getElementById('network-svg');
+        const detailsPanel = document.getElementById('network-details-panel');
+
+        function renderNetwork() {
+            let svgHTML = '';
+            
+            // Draw Links
+            db.links.forEach(link => {
+                const sourceNode = db.concepts.find(n => n.id === link.source);
+                const targetNode = db.authors.find(n => n.id === link.target);
+                
+                if(sourceNode && targetNode) {
+                    const linkId = `link-${link.source}-${link.target}`;
+                    let linkClass = `link-path link-inactive link-${link.type}`;
+                    svgHTML += `<path id="${linkId}" class="${linkClass}" d="M ${sourceNode.x} ${sourceNode.y} L ${targetNode.x} ${targetNode.y}"></path>`;
+                }
+            });
+
+            // Draw Center Link (Visual anchor to Rousseau)
+            db.concepts.forEach(c => {
+                svgHTML += `<path class="link-path" stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="1,2" d="M 50 50 L ${c.x} ${c.y}"></path>`;
+            });
+
+            // Draw Nodes
+            const allNodes = [db.center, ...db.authors, ...db.concepts];
+            allNodes.forEach(node => {
+                const isCenter = node.id === 'rou';
+                const isConcept = node.id.startsWith('c');
+                const r = isCenter ? 6 : (isConcept ? 3.5 : 3);
+                
+                // Color override based on type
+                let fill = '#ffffff';
+                let stroke = node.color;
+                if(isCenter) { fill = '#ef4444'; stroke = '#ef4444'; } // Center is Red
+                else if (isConcept) { fill = '#eff6ff'; stroke = '#2563eb'; } // Concepts are Blue
+
+                svgHTML += `
+                    <circle 
+                        id="node-${node.id}"
+                        class="node-circle" 
+                        cx="${node.x}" 
+                        cy="${node.y}" 
+                        r="${r}" 
+                        fill="${fill}"
+                        stroke="${stroke}"
+                        stroke-width="${isCenter ? 0 : 1}"
+                        onclick="selectNode('${node.id}')"
+                    ></circle>
+                `;
+
+                // Labels
+                const textY = node.y + r + 2.5;
+                const textWidth = node.label.length * 1.6;
+                
+                if(isCenter) {
+                    svgHTML += `<text x="${node.x}" y="${node.y}" class="node-label" fill="#ffffff" style="font-size:2.2px;">ROUSSEAU</text>`;
+                } else {
+                    svgHTML += `
+                        <rect x="${node.x - textWidth/2}" y="${textY - 1.5}" width="${textWidth}" height="3" class="node-label-bg"></rect>
+                        <text x="${node.x}" y="${textY}" fill="${isConcept ? '#2563eb' : '#334155'}" class="node-label">${node.label.toUpperCase()}</text>
+                    `;
+                }
+            });
+
+            svg.innerHTML = svgHTML;
+        }
+
+        window.selectNode = function(nodeId) {
+            // Reset styles
+            document.querySelectorAll('.node-circle').forEach(el => el.classList.remove('selected-node'));
+            document.querySelectorAll('.link-path').forEach(el => {
+                el.classList.remove('link-active');
+                el.classList.add('link-inactive');
+            });
+
+            // Highlight Node
+            const selectedEl = document.getElementById(`node-${nodeId}`);
+            if(selectedEl) selectedEl.classList.add('selected-node');
+
+            // Find related links and activate them
+            const isConcept = nodeId.startsWith('c');
+            const isAuthor = !isConcept && nodeId !== 'rou';
+
+            let relatedLinks = [];
+            if (isConcept) {
+                relatedLinks = db.links.filter(l => l.source === nodeId);
+            } else if (isAuthor) {
+                relatedLinks = db.links.filter(l => l.target === nodeId);
+            } else {
+                // If center is clicked, activate all
+                relatedLinks = db.links;
+            }
+
+            relatedLinks.forEach(l => {
+                const path = document.getElementById(`link-${l.source}-${l.target}`);
+                if(path) {
+                    path.classList.remove('link-inactive');
+                    path.classList.add('link-active');
+                }
+            });
+
+            // Update Panel content based on node type
+            if(isConcept) {
+                const conceptData = db.concepts.find(c => c.id === nodeId);
+                let relationsHtml = '';
+                
+                relatedLinks.forEach(l => {
+                    const author = db.authors.find(a => a.id === l.target);
+                    let badgeClass = '';
+                    let typeLabel = '';
+                    
+                    if(l.type === 'convergence') { badgeClass = 'bg-emerald-100 text-emerald-800'; typeLabel = 'Convergence'; }
+                    if(l.type === 'opposition') { badgeClass = 'bg-red-100 text-red-800'; typeLabel = 'Opposition'; }
+                    if(l.type === 'tension') { badgeClass = 'bg-amber-100 text-amber-800'; typeLabel = 'Tension'; }
+                    if(l.type === 'radicalisation') { badgeClass = 'bg-purple-100 text-purple-800'; typeLabel = 'Radicalization'; }
+
+                    relationsHtml += `
+                        <div class="mb-4 p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="font-bold text-slate-800">${author.label}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded uppercase font-bold tracking-wider ${badgeClass}">${typeLabel}</span>
+                            </div>
+                            <p class="text-sm text-slate-600">${l.desc}</p>
+                        </div>
+                    `;
+                });
+
+                detailsPanel.innerHTML = `
+                    <div class="animate-[fadeIn_0.3s_ease-out]">
+                        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg mb-6">
+                            <h2 class="text-xl font-bold text-red-900 mb-1">${conceptData.label}</h2>
+                            <p class="text-sm text-red-800 font-medium italic">"${conceptData.desc}"</p>
+                        </div>
+                        <h4 class="text-xs font-bold uppercase text-slate-500 tracking-wider mb-3">Philosophical Dialogues:</h4>
+                        ${relationsHtml}
+                    </div>
+                `;
+            } else if (isAuthor) {
+                const authorData = db.authors.find(a => a.id === nodeId);
+                let relationsHtml = '';
+                
+                relatedLinks.forEach(l => {
+                    const concept = db.concepts.find(c => c.id === l.source);
+                    let badgeClass = '';
+                    let typeLabel = '';
+                    
+                    if(l.type === 'convergence') { badgeClass = 'bg-emerald-100 text-emerald-800'; typeLabel = 'Convergence'; }
+                    if(l.type === 'opposition') { badgeClass = 'bg-red-100 text-red-800'; typeLabel = 'Opposition'; }
+                    if(l.type === 'tension') { badgeClass = 'bg-amber-100 text-amber-800'; typeLabel = 'Tension'; }
+                    if(l.type === 'radicalisation') { badgeClass = 'bg-purple-100 text-purple-800'; typeLabel = 'Radicalization'; }
+
+                    relationsHtml += `
+                        <div class="mb-4 p-3 bg-white rounded-lg border border-slate-200 shadow-sm">
+                            <div class="flex flex-col gap-1 mb-2">
+                                <span class="text-[10px] px-1.5 py-0.5 rounded uppercase font-bold tracking-wider self-start ${badgeClass}">${typeLabel}</span>
+                                <span class="font-bold text-slate-800 text-md">On: ${concept.label}</span>
+                            </div>
+                            <p class="text-sm text-slate-600">${l.desc}</p>
+                        </div>
+                    `;
+                });
+
+                detailsPanel.innerHTML = `
+                    <div class="animate-[fadeIn_0.3s_ease-out]">
+                        <div class="bg-slate-100 border-l-4 border-slate-600 p-4 rounded-r-lg mb-6">
+                            <h2 class="text-2xl font-bold text-slate-800 serif-font mb-1">${authorData.label}</h2>
+                            <p class="text-xs text-slate-500 uppercase tracking-widest font-bold">Relationship with Rousseau</p>
+                        </div>
+                        ${relationsHtml}
+                    </div>
+                `;
+            } else {
+                // Center node clicked
+                detailsPanel.innerHTML = `
+                    <div class="animate-[fadeIn_0.3s_ease-out] text-center mt-10">
+                        <h2 class="text-2xl font-bold text-red-600 serif-font mb-4">Jean-Jacques Rousseau</h2>
+                        <p class="text-slate-600">The Social Contract (1762)</p>
+                        <div class="mt-4 logic-chain text-xs p-3 bg-slate-800 text-white rounded mx-auto inline-block text-left">
+                            <span>TOTAL ALIENATION</span> <span class="text-red-500">→</span> 
+                            <span>GENERAL WILL</span> <span class="text-red-500">→</span> 
+                            <span>INALIENABLE SOVEREIGNTY</span> <span class="text-red-500">→</span> 
+                            <span>MORAL LIBERTY</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-6">Select a concept (blue dots) or a peripheral author (gray dots) to explore the dialectical links.</p>
+                    </div>
+                `;
+            }
+        };
+
+        // Init
+        renderNetwork();
+        setTimeout(() => selectNode('rou'), 300); // Auto-select center on load
+
+        // === CHART.JS RADAR INITIALIZATION ===
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#94a3b8';
+
+        const ctx = document.getElementById('philosophyChart').getContext('2d');
+        let philosophyChart;
+        
+        // 10 = Pure Rousseau (Social Contract), 100 = Extreme Opposing View
+        const philosopherPositions = {
+            'Rousseau': [10, 10, 10, 10, 10], 
+            'Hobbes': [100, 90, 10, 100, 80],   // Liberty is absence of law, alienates to monarch, indivisible
+            'Locke': [60, 80, 60, 90, 100],     // Representative, divides power, pre-political property
+            'Montesquieu': [50, 80, 100, 50, 50], // Separates power completely
+            'Sieyes': [50, 100, 50, 10, 50],      // Strongly representative, but relies on a national will
+            'Your Position': [50, 50, 50, 50, 50]
+        };
+
+        function initChart() {
+            if (philosophyChart) philosophyChart.destroy();
+            
+            philosophyChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        'Liberty (Civil/Moral)',
+                        'Sovereignty (Inalienable)',
+                        'Structure (Indivisible)',
+                        'Will (General Good)',
+                        'Property (Civil Right)'
+                    ],
+                    datasets: [
+                        {
+                            label: 'Your Profile',
+                            data: philosopherPositions['Your Position'],
+                            backgroundColor: 'rgba(56, 189, 248, 0.3)', // light blue
+                            borderColor: 'rgba(56, 189, 248, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(56, 189, 248, 1)'
+                        },
+                        {
+                            label: 'Jean-Jacques Rousseau',
+                            data: philosopherPositions['Rousseau'],
+                            backgroundColor: 'rgba(239, 68, 68, 0.2)', // red
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointBackgroundColor: 'rgba(239, 68, 68, 1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255,255,255,0.1)' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            pointLabels: { color: '#cbd5e1', font: { size: 11, weight: 600 } },
+                            ticks: { display: false, min: 0, max: 100 }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#f8fafc' } }
+                    }
+                }
+            });
+        }
+
+        // Slider Updates
+        function updateChart() {
+            philosopherPositions['Your Position'] = [
+                document.getElementById('libertySlider').value,
+                document.getElementById('sovereignSlider').value,
+                document.getElementById('divisibilitySlider').value,
+                document.getElementById('willSlider').value,
+                document.getElementById('propertySlider').value
+            ];
+            
+            philosophyChart.data.datasets[0].data = philosopherPositions['Your Position'];
+            philosophyChart.update();
+            updatePhilosophySummary();
+        }
+
+        // Diagnostic Text Update
+        function updatePhilosophySummary() {
+            const pos = philosopherPositions['Your Position'];
+            const rousseauPos = philosopherPositions['Rousseau'];
+            
+            let totalDiff = 0;
+            for (let i = 0; i < pos.length; i++) {
+                totalDiff += Math.abs(pos[i] - rousseauPos[i]);
+            }
+            const avgDiff = totalDiff / pos.length;
+            const similarity = Math.round(100 - avgDiff);
+            
+            let summary = `<strong class="text-white text-lg block mb-2">Proximity to Rousseau: ${similarity}%</strong>`;
+            
+            if (similarity > 80) {
+                summary += "You are a true Rousseauist. You believe that true freedom is moral autonomy, that sovereignty belongs directly to the people and cannot be represented, and that the common good (General Will) transcends private interests.";
+            } else if (similarity > 60) {
+                summary += "You share many democratic ideals with Rousseau, particularly the importance of the General Will, but you might be slightly more pragmatic about representation or property rights.";
+            } else if (similarity > 40) {
+                summary += "Your position is a hybrid. You likely balance Rousseau's democratic ideals with Locke's defense of private property or Montesquieu's belief in the separation of powers.";
+            } else if (similarity > 20) {
+                summary += "You lean towards a liberal or constitutionalist view (like Locke or Montesquieu). You prefer representative government, divided powers, and view property as a pre-political right.";
+            } else {
+                summary += "You are the exact opposite of Rousseau! You likely view liberty as the mere absence of restraint (Hobbes) or heavily favor a purely representative system with strict separation of powers and strong private property rights.";
+            }
+            
+            document.getElementById('philosophySummary').innerHTML = summary;
+        }
+
+        // Init Sliders
+        const sliders = document.querySelectorAll('.comparison-slider');
+        sliders.forEach(slider => slider.addEventListener('input', updateChart));
+        document.getElementById('resetButton').addEventListener('click', () => {
+            sliders.forEach(slider => slider.value = 50);
+            updateChart();
+        });
+
+        initChart();
+        updatePhilosophySummary();
+
+    </script>
+</body>
+</html>
